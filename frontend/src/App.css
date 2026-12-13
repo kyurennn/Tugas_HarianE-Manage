@@ -449,7 +449,88 @@
   font-weight: 600;
 }
 
+.ai-card {
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.ai-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+
+.ai-header .section-title {
+  margin: 0;
+}
+
+.ai-user-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ai-user-email {
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.ai-hint {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-bottom: 0.85rem;
+}
+
+.auth-form {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.auth-form input {
+  flex: 1;
+  min-width: 170px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.ai-form {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.ai-form textarea {
+  flex: 1;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.ai-draft-notice {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  padding: 0.6rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
 @media (max-width: 768px) {
+  .ai-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .navbar-container {
     flex-direction: column;
     align-items: flex-start;

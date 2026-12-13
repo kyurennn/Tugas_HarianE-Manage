@@ -35,6 +35,9 @@ Sesuaikan `DATABASE_URL` di `backend/.env` dengan kredensial PostgreSQL lokal:
 ```env
 DATABASE_URL="postgresql://postgres:password@localhost:5432/student_directory?schema=public"
 PORT=3001
+JWT_SECRET="ganti-dengan-secret-panjang-dan-acak"
+GROQ_API_KEY="gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+GROQ_MODEL="openai/gpt-oss-120b"
 ```
 
 Install dependency, jalankan migrasi, seed data awal, lalu jalankan server:
@@ -76,6 +79,9 @@ Frontend berjalan di `http://localhost:5173`.
 | `POST` | `/students` | Menambahkan data mahasiswa baru (`409` jika NIM sudah terdaftar) |
 | `PATCH` | `/students/:id` | Memperbarui data mahasiswa berdasarkan ID |
 | `DELETE` | `/students/:id` | Menghapus data mahasiswa berdasarkan ID |
+| `POST` | `/auth/register` | Registrasi akun pengguna (password di-hash dengan bcrypt, mengembalikan JWT) |
+| `POST` | `/auth/login` | Login pengguna dan menerbitkan JWT `access_token` |
+| `POST` | `/ai/parse-student` | Mengubah teks bebas menjadi draf data mahasiswa lewat Groq API (wajib JWT) |
 
 ## Testing Frontend (Vitest)
 
@@ -118,6 +124,14 @@ Rekomendasi teratas pada audit awal (Performance 74):
 
 **Dampak perubahan:** Mempertahankan ruang `.stats-box` dan `min-height` area tabel menghilangkan pergeseran tata letak saat data selesai dimuat (`CLS` turun dari `0.626` ke `0`, menaikkan skor Performance dari `74` ke `97`). Pagination membatasi jumlah baris DOM yang dirender sekaligus, `React.memo`/`useCallback`/`useMemo` mencegah render ulang `StudentTable` yang tidak perlu saat mengetik di form/filter, dan debouncing 300 ms mengurangi jumlah request pencarian ke backend.
 
+## Integrasi AI Berbasis API (Groq)
+
+Endpoint `POST /ai/parse-student` menerapkan pola backend sebagai *authenticated proxy*:
+- `GROQ_API_KEY` disimpan hanya di `backend/.env`, tidak pernah muncul di kode frontend.
+- Endpoint diproteksi `JwtAuthGuard` dan memvalidasi panjang teks input (3–500 karakter) via `ParseStudentDto`.
+- Output JSON dari model divalidasi ulang oleh fungsi `normalize()` dengan nilai fallback aman untuk mencegah format rusak maupun *prompt injection*.
+- Di frontend (`AiStudentComposer`), hasil AI hanya mengisi form sebagai draf (*human-in-the-loop*); pengguna tetap menekan tombol **Tambah Mahasiswa** untuk menyimpan ke database.
+
 ### Screenshot Tahapan (`docs/screenshots/`)
 
 - [Hasil Unit Test Vitest](docs/screenshots/vitest_unit_test.png)
@@ -125,3 +139,7 @@ Rekomendasi teratas pada audit awal (Performance 74):
 - [Audit Lighthouse Sesudah Optimisasi](docs/screenshots/lighthouse_after.png)
 - [Tampilan Desktop](docs/screenshots/frontend_desktop_w12.png)
 - [Tampilan Mobile](docs/screenshots/frontend_mobile_w12.png)
+- [Uji Guard JWT & AI Parse Normal](docs/screenshots/ai_parse_success.png)
+- [Uji Prompt Injection & Validasi DTO](docs/screenshots/ai_prompt_injection.png)
+- [Uji Kegagalan API Key Rusak](docs/screenshots/ai_invalid_key.png)
+- [Tampilan Frontend AI Human-in-the-Loop](docs/screenshots/ai_frontend_hitl.png)
