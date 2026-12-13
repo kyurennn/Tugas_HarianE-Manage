@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import StudentTable from './components/StudentTable';
+import AiStudentComposer from './components/AiStudentComposer';
 import { useDebounce } from './hooks/useDebounce';
 import {
   validateStudentForm,
@@ -28,6 +29,7 @@ function App() {
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [formError, setFormError] = useState('');
+  const [aiDraftNotice, setAiDraftNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [search, setSearch] = useState('');
@@ -133,6 +135,7 @@ function App() {
 
       setFormData(EMPTY_FORM);
       setEditingId(null);
+      setAiDraftNotice('');
       await fetchStudents(debouncedSearch, entryYearFilter);
       await fetchStats();
     } catch (err) {
@@ -159,6 +162,22 @@ function App() {
     setEditingId(null);
     setFormData(EMPTY_FORM);
     setFormError('');
+    setAiDraftNotice('');
+  }, []);
+
+  const handleAiDraft = useCallback((draft) => {
+    setEditingId(null);
+    setFormError('');
+    setFormData({
+      nim: draft.nim || '',
+      name: draft.name || '',
+      studyProgram: draft.studyProgram || 'S1 Rekayasa Perangkat Lunak',
+      entryYear: String(draft.entryYear || new Date().getFullYear()),
+      email: draft.email || '',
+    });
+    setAiDraftNotice(
+      'Draf dari AI telah diisikan ke form. Periksa kembali setiap field lalu klik Tambah Mahasiswa untuk menyimpan.'
+    );
   }, []);
 
   const handleDelete = useCallback(
@@ -234,10 +253,13 @@ function App() {
             </div>
           </div>
 
+          <AiStudentComposer onParsed={handleAiDraft} />
+
           <section className="card-container form-card">
             <h2 className="section-title">
               {editingId ? 'Edit Data Mahasiswa' : 'Tambah Mahasiswa Baru'}
             </h2>
+            {aiDraftNotice && <p className="ai-draft-notice">{aiDraftNotice}</p>}
             <form className="student-form" onSubmit={handleSubmit}>
               <input
                 type="text"
