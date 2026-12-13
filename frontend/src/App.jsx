@@ -1,8 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import StudentTable from './components/StudentTable';
+import { useDebounce } from './hooks/useDebounce';
+import {
+  validateStudentForm,
+  buildStudentsQuery,
+  paginateStudents,
+} from './utils/studentUtils';
 import './App.css';
 
 const API_URL = 'http://localhost:3001/students';
+const PAGE_SIZE = 5;
 
 const EMPTY_FORM = {
   nim: '',
@@ -25,8 +32,11 @@ function App() {
 
   const [search, setSearch] = useState('');
   const [entryYearFilter, setEntryYearFilter] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const fetchStats = async () => {
+  const debouncedSearch = useDebounce(search, 300);
+
+  const fetchStats = useCallback(async () => {
     try {
       const response = await fetch(`${API_URL}/stats`);
       if (response.ok) {
@@ -34,21 +44,19 @@ function App() {
         setStats(data);
       }
     } catch {
-      // Abaikan error statistik jika backend sedang offline
+      return;
     }
-  };
+  }, []);
 
-  const fetchStudents = async (activeSearch = search, activeYear = entryYearFilter) => {
+  const fetchStudents = useCallback(async (activeSearch, activeYear, signal) => {
     try {
       setLoading(true);
       setError(null);
 
-      const params = new URLSearchParams();
-      if (activeSearch.trim()) params.append('search', activeSearch.trim());
-      if (activeYear) params.append('entryYear', activeYear);
-
-      const query = params.toString();
-      const response = await fetch(query ? `${API_URL}?${query}` : API_URL);
+      const query = buildStudentsQuery(activeSearch, activeYear);
+      const response = await fetch(query ? `${API_URL}?${query}` : API_URL, {
+        signal,
+      });
 
       if (!response.ok) {
         throw new Error(`Gagal mengambil data (HTTP ${response.status})`);
@@ -57,28 +65,50 @@ function App() {
       const data = await response.json();
       setStudents(data);
     } catch (err) {
+      if (err.name === 'AbortError') return;
       console.error('Fetch error:', err);
       setError(
         'Tidak dapat terhubung ke server backend atau database. Pastikan backend aktif di port 3001 dan PostgreSQL berjalan.'
       );
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  };
-
-  useEffect(() => {
-    fetchStudents('', '');
-    fetchStats();
   }, []);
 
-  const handleInputChange = (e) => {
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setCurrentPage(1);
+    fetchStudents(debouncedSearch, entryYearFilter, controller.signal);
+
+    return () => controller.abort();
+  }, [debouncedSearch, entryYearFilter, fetchStudents]);
+
+  const paginated = useMemo(
+    () => paginateStudents(students, currentPage, PAGE_SIZE),
+    [students, currentPage]
+  );
+
+  const handleInputChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
+
+    const validation = validateStudentForm(formData);
+    if (!validation.valid) {
+      setFormError(validation.error);
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -103,7 +133,7 @@ function App() {
 
       setFormData(EMPTY_FORM);
       setEditingId(null);
-      await fetchStudents();
+      await fetchStudents(debouncedSearch, entryYearFilter);
       await fetchStats();
     } catch (err) {
       setFormError(err.message);
@@ -112,7 +142,7 @@ function App() {
     }
   };
 
-  const handleEdit = (student) => {
+  const handleEdit = useCallback((student) => {
     setEditingId(student.id);
     setFormError('');
     setFormData({
@@ -123,49 +153,47 @@ function App() {
       email: student.email,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
-  const handleCancelEdit = () => {
+  const handleCancelEdit = useCallback(() => {
     setEditingId(null);
     setFormData(EMPTY_FORM);
     setFormError('');
-  };
+  }, []);
 
-  const handleDelete = async (student) => {
-    if (!window.confirm(`Hapus mahasiswa ${student.name} (${student.nim})?`)) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`${API_URL}/${student.id}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw new Error(result.message || 'Gagal menghapus data');
+  const handleDelete = useCallback(
+    async (student) => {
+      if (!window.confirm(`Hapus mahasiswa ${student.name} (${student.nim})?`)) {
+        return;
       }
 
-      if (editingId === student.id) {
-        handleCancelEdit();
+      try {
+        const response = await fetch(`${API_URL}/${student.id}`, {
+          method: 'DELETE',
+        });
+
+        if (!response.ok) {
+          const result = await response.json();
+          throw new Error(result.message || 'Gagal menghapus data');
+        }
+
+        if (editingId === student.id) {
+          handleCancelEdit();
+        }
+        await fetchStudents(debouncedSearch, entryYearFilter);
+        await fetchStats();
+      } catch (err) {
+        alert(err.message);
       }
-      await fetchStudents();
-      await fetchStats();
-    } catch (err) {
-      alert(err.message);
-    }
-  };
+    },
+    [debouncedSearch, editingId, entryYearFilter, fetchStats, fetchStudents, handleCancelEdit]
+  );
 
-  const handleFilterSubmit = (e) => {
-    e.preventDefault();
-    fetchStudents(search, entryYearFilter);
-  };
-
-  const handleResetFilter = () => {
+  const handleResetFilter = useCallback(() => {
     setSearch('');
     setEntryYearFilter('');
-    fetchStudents('', '');
-  };
+    setCurrentPage(1);
+  }, []);
 
   return (
     <div className="app-layout">
@@ -188,27 +216,24 @@ function App() {
               </p>
             </div>
 
-            {!loading && !error && (
-              <div className="stats-box">
-                <span className="stats-label">Total Database</span>
-                <span className="stats-value">
-                  {stats ? stats.totalStudents : students.length} Mahasiswa
-                </span>
-                <button
-                  type="button"
-                  className="btn-refresh"
-                  onClick={() => {
-                    fetchStudents();
-                    fetchStats();
-                  }}
-                >
-                  Refresh
-                </button>
-              </div>
-            )}
+            <div className="stats-box">
+              <span className="stats-label">Total Database</span>
+              <span className="stats-value">
+                {stats ? `${stats.totalStudents} Mahasiswa` : `${students.length} Mahasiswa`}
+              </span>
+              <button
+                type="button"
+                className="btn-refresh"
+                onClick={() => {
+                  fetchStudents(debouncedSearch, entryYearFilter);
+                  fetchStats();
+                }}
+              >
+                Refresh
+              </button>
+            </div>
           </div>
 
-          {/* Form Tambah / Edit Mahasiswa */}
           <section className="card-container form-card">
             <h2 className="section-title">
               {editingId ? 'Edit Data Mahasiswa' : 'Tambah Mahasiswa Baru'}
@@ -276,21 +301,19 @@ function App() {
             {formError && <p className="form-error">{formError}</p>}
           </section>
 
-          {/* Filter & Statistik Singkat */}
           <section className="card-container filter-card">
-            <form className="filter-bar" onSubmit={handleFilterSubmit}>
+            <div className="filter-bar">
               <input
                 type="text"
-                placeholder="Cari nama, NIM, atau prodi..."
+                placeholder="Cari nama, NIM, atau prodi (debounce 300ms)..."
+                aria-label="Cari mahasiswa"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
               <select
+                aria-label="Filter angkatan"
                 value={entryYearFilter}
-                onChange={(e) => {
-                  setEntryYearFilter(e.target.value);
-                  fetchStudents(search, e.target.value);
-                }}
+                onChange={(e) => setEntryYearFilter(e.target.value)}
               >
                 <option value="">Semua Angkatan</option>
                 {stats?.byEntryYear?.map((item) => (
@@ -299,9 +322,6 @@ function App() {
                   </option>
                 ))}
               </select>
-              <button type="submit" className="btn-primary">
-                Cari
-              </button>
               {(search || entryYearFilter) && (
                 <button
                   type="button"
@@ -311,11 +331,10 @@ function App() {
                   Reset
                 </button>
               )}
-            </form>
+            </div>
           </section>
 
-          {/* Tabel Data */}
-          <section className="card-container">
+          <section className="card-container table-section">
             {loading && (
               <div className="status-box loading-box">
                 <div className="spinner"></div>
@@ -328,7 +347,10 @@ function App() {
               <div className="status-box error-box">
                 <p className="status-title error-text">Gagal Memuat Data</p>
                 <p className="status-desc">{error}</p>
-                <button className="btn-retry" onClick={() => fetchStudents()}>
+                <button
+                  className="btn-retry"
+                  onClick={() => fetchStudents(debouncedSearch, entryYearFilter)}
+                >
                   Coba Lagi
                 </button>
               </div>
@@ -347,14 +369,39 @@ function App() {
               <div className="table-wrapper">
                 <div className="table-header-info">
                   <span className="table-info-text">
-                    Menampilkan <strong>{students.length}</strong> data mahasiswa
+                    Menampilkan <strong>{paginated.startIndex + 1}–{paginated.endIndex}</strong> dari{' '}
+                    <strong>{paginated.totalItems}</strong> data mahasiswa
                   </span>
                 </div>
                 <StudentTable
-                  students={students}
+                  students={paginated.items}
+                  startIndex={paginated.startIndex}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                 />
+                <div className="pagination-bar">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={paginated.currentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Sebelumnya
+                  </button>
+                  <span className="pagination-info">
+                    Halaman {paginated.currentPage} dari {paginated.totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={paginated.currentPage >= paginated.totalPages}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(paginated.totalPages, p + 1))
+                    }
+                  >
+                    Berikutnya
+                  </button>
+                </div>
               </div>
             )}
           </section>

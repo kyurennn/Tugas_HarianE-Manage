@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { memo } from 'react';
 
-function StudentTable({ students, onEdit, onDelete }) {
+function StudentTableView({ students, startIndex = 0, onEdit, onDelete }) {
   return (
     <div className="table-responsive">
       <table className="student-table">
@@ -18,7 +18,7 @@ function StudentTable({ students, onEdit, onDelete }) {
         <tbody>
           {students.map((student, index) => (
             <tr key={student.id}>
-              <td className="text-center cell-number">{index + 1}</td>
+              <td className="text-center cell-number">{startIndex + index + 1}</td>
               <td className="cell-nim">{student.nim}</td>
               <td className="cell-name">{student.name}</td>
               <td className="cell-prodi">{student.studyProgram}</td>
@@ -51,5 +51,7 @@ function StudentTable({ students, onEdit, onDelete }) {
     </div>
   );
 }
+
+const StudentTable = memo(StudentTableView);
 
 export default StudentTable;
