@@ -44,7 +44,7 @@ function App() {
         setStats(data);
       }
     } catch {
-      // Abaikan error statistik jika backend sedang offline
+      return;
     }
   }, []);
 

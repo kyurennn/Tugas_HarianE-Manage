@@ -82,7 +82,6 @@
   max-width: 650px;
 }
 
-/* Stats Box */
 .stats-box {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -128,7 +127,6 @@
   border-color: #94a3b8;
 }
 
-/* Card Container */
 .card-container {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
@@ -137,7 +135,6 @@
   overflow: hidden;
 }
 
-/* Table Wrapper & Meta */
 .table-header-info {
   padding: 1rem 1.5rem;
   background-color: #f8fafc;
@@ -154,7 +151,6 @@
   overflow-x: auto;
 }
 
-/* Table Styles */
 .student-table {
   width: 100%;
   border-collapse: collapse;
@@ -192,7 +188,6 @@
   border-bottom: none;
 }
 
-/* Specific Cell Alignments & Badges */
 .text-center {
   text-align: center;
 }
@@ -242,7 +237,6 @@
   color: #1d4ed8;
 }
 
-/* Status States (Loading, Error, Empty) */
 .status-box {
   padding: 3.5rem 2rem;
   text-align: center;
@@ -267,7 +261,6 @@
   line-height: 1.5;
 }
 
-/* Loading Spinner */
 .spinner {
   width: 44px;
   height: 44px;
@@ -283,7 +276,6 @@
   }
 }
 
-/* Error State */
 .error-box {
   background-color: #fffaf0;
 }
@@ -313,7 +305,6 @@
   background-color: #172554;
 }
 
-/* Empty State */
 .empty-box {
   background-color: #f8fafc;
 }
@@ -322,7 +313,6 @@
   font-size: 2.2rem;
 }
 
-/* Footer */
 .footer {
   text-align: center;
   padding: 1.5rem;
@@ -333,7 +323,6 @@
   margin-top: auto;
 }
 
-/* Form & Filter Sederhana */
 .form-card,
 .filter-card {
   padding: 1.25rem;
@@ -460,7 +449,6 @@
   font-weight: 600;
 }
 
-/* Responsive Design (Mobile / Tablet Queries) */
 @media (max-width: 768px) {
   .navbar-container {
     flex-direction: column;

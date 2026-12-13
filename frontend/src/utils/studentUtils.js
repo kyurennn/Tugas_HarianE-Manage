@@ -1,11 +1,3 @@
-/**
- * Memvalidasi data input form mahasiswa sebelum dikirim ke API.
- * Kontrak:
- * - Seharusnya mengembalikan { valid: true, error: null } jika nim, name,
- *   studyProgram, entryYear (bilangan bulat 2000-2099), dan email valid.
- * - Tidak seharusnya meloloskan field kosong, email tanpa '@'/domain,
- *   atau angkatan yang bukan bilangan bulat dalam rentang wajar.
- */
 export function validateStudentForm(formData) {
   if (!formData || typeof formData !== 'object') {
     return { valid: false, error: 'Data mahasiswa tidak valid' };
@@ -48,13 +40,6 @@ export function validateStudentForm(formData) {
   return { valid: true, error: null };
 }
 
-/**
- * Menyusun query string URL untuk endpoint GET /students berdasarkan search dan entryYear.
- * Kontrak:
- * - Seharusnya menghasilkan string seperti "search=joko&entryYear=2020" dengan spasi
- *   di awal/akhir dibersihkan.
- * - Tidak seharusnya menyertakan parameter kosong, hanya spasi, atau tahun tidak valid.
- */
 export function buildStudentsQuery(search = '', entryYear = '') {
   const params = new URLSearchParams();
 
@@ -71,14 +56,6 @@ export function buildStudentsQuery(search = '', entryYear = '') {
   return params.toString();
 }
 
-/**
- * Memotong daftar mahasiswa sesuai halaman aktif dan ukuran halaman.
- * Kontrak:
- * - Seharusnya mengembalikan potongan items untuk halaman yang diminta beserta
- *   currentPage, totalPages, totalItems, startIndex, dan endIndex.
- * - Tidak seharusnya melempar error jika array kosong, page < 1, page > totalPages,
- *   atau pageSize <= 0 (otomatis dinormalisasi ke batas aman).
- */
 export function paginateStudents(students, page = 1, pageSize = 5) {
   const safeList = Array.isArray(students) ? students : [];
   const safePageSize = Number.isInteger(pageSize) && pageSize > 0 ? pageSize : 5;

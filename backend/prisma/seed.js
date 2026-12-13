@@ -92,7 +92,6 @@ const studentsData = [
 async function main() {
   console.log('Menjalankan database seed untuk Student Directory...');
 
-  // Bersihkan data lama jika ada agar tidak terjadi duplikasi NIM
   await prisma.student.deleteMany();
 
   for (const student of studentsData) {
