@@ -10,8 +10,8 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET') || 'dev-jwt-secret-change-me',
-        signOptions: { expiresIn: '2h' },
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+        signOptions: { expiresIn: config.get('JWT_EXPIRES_IN') ?? '2h' },
       }),
     }),
   ],

@@ -30,12 +30,15 @@ cd backend
 cp .env.example .env
 ```
 
-Sesuaikan `DATABASE_URL` di `backend/.env` dengan kredensial PostgreSQL lokal:
+Isi `backend/.env` dengan kredensial PostgreSQL lokal. `DATABASE_URL` dan `DIRECT_URL` bernilai sama di lokal karena tidak ada pooler:
 
 ```env
 DATABASE_URL="postgresql://postgres:password@localhost:5432/student_directory?schema=public"
+DIRECT_URL="postgresql://postgres:password@localhost:5432/student_directory?schema=public"
 PORT=3001
 JWT_SECRET="ganti-dengan-secret-panjang-dan-acak"
+JWT_EXPIRES_IN="2h"
+CORS_ORIGIN="http://localhost:5173"
 GROQ_API_KEY="gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 GROQ_MODEL="openai/gpt-oss-120b"
 ```
@@ -132,6 +135,28 @@ Endpoint `POST /ai/parse-student` menerapkan pola backend sebagai *authenticated
 - Output JSON dari model divalidasi ulang oleh fungsi `normalize()` dengan nilai fallback aman untuk mencegah format rusak maupun *prompt injection*.
 - Di frontend (`AiStudentComposer`), hasil AI hanya mengisi form sebagai draf (*human-in-the-loop*); pengguna tetap menekan tombol **Tambah Mahasiswa** untuk menyimpan ke database.
 
+## Deployment
+
+| Komponen | Layanan | URL |
+|---|---|---|
+| Frontend | Vercel | https://student-directory-fe.vercel.app |
+| Backend | Vercel (`sin1`) | https://student-directory-be.vercel.app/students |
+| Database | Neon PostgreSQL (`ap-southeast-1`) | - |
+
+Environment variable di Vercel:
+
+| Project | Variable |
+|---|---|
+| Backend | `DATABASE_URL` (pooled), `DIRECT_URL` (direct, untuk migrasi), `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN`, `GROQ_API_KEY`, `GROQ_MODEL` |
+| Frontend | `VITE_API_URL` (dibaca saat build, jadi deploy ulang setiap kali nilainya berubah) |
+
+Build backend diatur di `backend/vercel.json` dan menjalankan `prisma migrate deploy`. Deploy dari terminal:
+
+```bash
+cd backend && vercel deploy --prod
+cd frontend && vercel deploy --prod
+```
+
 ### Screenshot Tahapan (`docs/screenshots/`)
 
 - [Hasil Unit Test Vitest](docs/screenshots/vitest_unit_test.png)
@@ -143,3 +168,5 @@ Endpoint `POST /ai/parse-student` menerapkan pola backend sebagai *authenticated
 - [Uji Prompt Injection & Validasi DTO](docs/screenshots/ai_prompt_injection.png)
 - [Uji Kegagalan API Key Rusak](docs/screenshots/ai_invalid_key.png)
 - [Tampilan Frontend AI Human-in-the-Loop](docs/screenshots/ai_frontend_hitl.png)
+- [Aplikasi dan Fitur AI di Production](docs/screenshots/deploy_app_ai.png)
+- [Tab Network: CORS Lintas Origin](docs/screenshots/deploy_network_cors.png)
