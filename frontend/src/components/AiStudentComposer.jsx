@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { API_BASE_URL } from '../config/api';
 
-const AUTH_URL = 'http://localhost:3001/auth';
-const AI_URL = 'http://localhost:3001/ai/parse-student';
+const AUTH_URL = `${API_BASE_URL}/auth`;
+const AI_URL = `${API_BASE_URL}/ai/parse-student`;
 
 function AiStudentComposer({ onParsed }) {
   const [token, setToken] = useState(() => localStorage.getItem('auth_token') || '');

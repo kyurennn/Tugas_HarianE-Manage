@@ -12,15 +12,16 @@ async function bootstrap() {
     }),
   );
 
+  const corsOrigin = process.env.CORS_ORIGIN?.split(',').map((o) => o.trim());
   app.enableCors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: corsOrigin ?? 'http://localhost:5173',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
 
   const port = process.env.PORT ?? 3001;
   await app.listen(port);
-  console.log(`Student Directory API berjalan pada http://localhost:${port}`);
+  console.log(`Student Directory API berjalan pada port ${port}`);
 }
 
-await bootstrap();
+void bootstrap();

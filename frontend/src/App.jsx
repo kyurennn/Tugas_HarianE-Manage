@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import StudentTable from './components/StudentTable';
 import AiStudentComposer from './components/AiStudentComposer';
+import { API_BASE_URL } from './config/api';
 import { useDebounce } from './hooks/useDebounce';
 import {
   validateStudentForm,
@@ -9,7 +10,7 @@ import {
 } from './utils/studentUtils';
 import './App.css';
 
-const API_URL = 'http://localhost:3001/students';
+const API_URL = `${API_BASE_URL}/students`;
 const PAGE_SIZE = 5;
 
 const EMPTY_FORM = {
@@ -70,7 +71,7 @@ function App() {
       if (err.name === 'AbortError') return;
       console.error('Fetch error:', err);
       setError(
-        'Tidak dapat terhubung ke server backend atau database. Pastikan backend aktif di port 3001 dan PostgreSQL berjalan.'
+        'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.'
       );
     } finally {
       if (!signal?.aborted) {
